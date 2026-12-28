@@ -60,10 +60,10 @@
 
   <!-- 回声路径（虚线：直射 + 经墙壁反射） -->
   <path d="M834,140 L938,250 L834,428" fill="none" stroke="#17a2b8" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#arrCyan)"/>
-  <path d="M818,148 C790,240 790,330 812,424" fill="none" stroke="#17a2b8" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#arrCyan)"/>
+  <line x1="816" y1="148" x2="816" y2="424" stroke="#17a2b8" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#arrCyan)"/>
   <text x="880" y="285" font-size="13" fill="#17a2b8" text-anchor="end">回声路径</text>
   <text x="880" y="303" font-size="13" fill="#17a2b8" text-anchor="end">h(n)</text>
-  <text x="782" y="285" font-size="12" fill="#17a2b8" text-anchor="end">直射</text>
+  <text x="806" y="285" font-size="12" fill="#17a2b8" text-anchor="end">直射</text>
   <text x="900" y="330" font-size="12" fill="#17a2b8">反射</text>
 
   <!-- 近端麦克风 -->
