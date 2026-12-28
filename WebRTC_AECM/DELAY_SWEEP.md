@@ -15,6 +15,15 @@ README「已知限制」第一条：`msInSndCardBuf` 需要外部提供初值，
 
 `aecm_test` 里的 `farend_st_delay_blind` 场景只验证了单点（真实延时 80ms、提示 0ms，ERLE 16.79 dB，见 README 实测表）。`delay_sweep` 把这个单点实验扩展成**系统扫描**：15 个延时点从 0ms 扫到 600ms，每个点跑两遍，画出能力边界。
 
+先分清两个关键量，后面所有对照都围绕它们：
+
+| 概念 | 含义 | 谁决定 |
+|---|---|---|
+| `trueDelayMs` | 信号里回声**真实**延多久 | 实验制造（bulkDelay） |
+| `msInSndCardBuf` | **告诉** AECM 延时是多少 | 外部提示（hintMs） |
+
+两者可以相同也可以不同——blind 就是真实延时 d、提示给 0；hinted 就是两者都给 d。
+
 ## 2. 实验设计
 
 ### 2.1 对照逻辑
@@ -24,7 +33,7 @@ README「已知限制」第一条：`msInSndCardBuf` 需要外部提供初值，
 | 条件 | `msInSndCardBuf` | 含义 |
 |---|---|---|
 | blind | 0 | 完全不给提示，全靠内部延时估计器 |
-| hinted | d（真实延时） | 模拟"外部给对了"，作为该点的上界参照 |
+| hinted | d（真实延时） | 模拟"外部给对了"，作为该点的有利条件参照（不是绝对理论上界，见 13.1） |
 
 输出表格的最后一列 `diff dB = hinted − blind`，判读规则：
 
@@ -47,6 +56,7 @@ README「已知限制」第一条：`msInSndCardBuf` 需要外部提供初值，
 
 - **固定随机种子 `kSeed = 5000`**：所有延时点用同一段远端类语音、同一组房间反射和噪声实现，点与点之间的差异只来自延时本身。
 - **全程远端单讲**：麦克风里只有回声和噪声，没有近端语音。ERLE 是能量比，输出里本来就该有近端语音时这个比值没有意义（把近端压掉反而 ERLE 更高），所以本工具刻意不构造双讲。
+- **各延时点的 mic 差异只是回声平移**：已对照 `synth.c` 核实——`genRoomIR` 的 h 形状只由种子、rt60、directGain 决定，bulkDelay 只存在 `ir.bulkDelay` 字段里、卷积时才作为整体偏移，不改变 h；噪声种子也固定。所以换延时点时房间反射和噪声序列完全不变，mic 的差异 = 回声整体平移 + 大延时下的尾部截断。"房间脉冲响应可能随延时参数变化"的担心在这份代码里不成立。
 
 ## 3. 信号合成链路（buildPair）
 
@@ -92,6 +102,8 @@ $$
 $$
 
 5. 任一步失败返回哨兵值 **-999.0**，表格里看到 -999 就是该点跑挂了，不是"效果极差"。
+
+概念上可以理解为 out ≈ mic − 估计出的回声，但这只是示意：AECM 实际做的是频域抑制增益加舒适噪声，不是逐样本减法，残余回声和噪声都留在输出里。
 
 关于对齐：AECM 输出相对输入有固定 112 样本的固有滞后（16kHz 下 7ms，见 README）。这里做的是**整段能量比**、不做逐样本对齐，7ms 错位对 8 秒量级的能量积分影响可忽略，与 `metrics.c` 里最小二乘分解必须先对齐的要求不同。
 
@@ -139,7 +151,7 @@ true delay ms blind(hint 0)  hinted(exact)  diff dB
 
 ### 5.3 读数时的三个注意点
 
-1. **ERLE 天花板约 30 dB**。麦克风能量 = 回声 + 噪声，AECM 消的是回声，底噪大体保留（舒适噪声还会补噪）。回声即使被完全消除，能量比也只剩 SNR 决定的约 30 dB。所以看到 25~30 dB 就应视为"接近全消"，不要期待 40、50 dB。
+1. **ERLE 天花板约 30 dB**。麦克风能量 = 回声 + 噪声，AECM 消的是回声，底噪大体保留（舒适噪声还会补噪）。回声即使被完全消除，能量比也只剩 SNR 决定的约 30 dB（精确上限公式见 12.1）。所以看到 25~30 dB 就应视为"接近全消"，不要期待 40、50 dB。这也是"含噪口径"的 ERLE，不是纯回声抑制量，严格口径见 13.2。
 2. **600ms 点的 hinted 不是真正的"给对了"**。`WebRtcAecm_Process` 会把 `msInSndCardBuf` 钳位到 0~500ms（超出返回警告码 12100，`aecm_runner.c` 把它当警告放行）。因此 16kHz 下 600ms 点的 hinted 实际是"给 500ms 提示"的结果，该行的 diff 解读要打折。500ms 及以内的点不受影响。
 3. **提示值内部会加 10ms**。`WebRtcAecm_Process` 对钳位后的提示统一 `+10` 再使用，属于算法自身的偏置，blind 和 hinted 两个条件同样受它影响，不影响对照结论。
 
@@ -294,7 +306,7 @@ static const double kSkipSeconds = 2.0;
 - **L27**：直达声增益 0.5，固定回声强度量级。
 - **L28**：回声对底噪信噪比 30dB，同时决定 ERLE 天花板（见 5.3）。
 - **L29**：ERLE 统计跳过前 2 秒收敛段。
-- 四个都是 `static const`：只在本文件可见，编译期常量。
+- 四个都是 `static const`：`static` 给文件作用域变量**内部链接**（仅本翻译单元可见）兼静态存储期；`const` 表示只读。注意在 C 里 `const double` **不是常量表达式**——它是只读变量，不能用在数组长度、case 标签等需要编译期常量的地方，和 `#define` 的文本替换是两回事。
 
 ### 11.3 buildPair：合成一对语料（L31–L62）
 
@@ -418,7 +430,7 @@ if (!runAecm(far16, count, mic16, count, &out, &outCount, &options)) {
 }
 ```
 
-失败时先释放两路输入再返回哨兵值 -999。`runAecm` 失败时不会分配输出（`*out` 保持 NULL），所以这里不用 free out。
+失败时先释放两路输入再返回哨兵值 -999。`runAecm` 失败时不会分配输出（`*out` 保持 NULL），所以这里不用 free out。为什么用 -999 不用 0：ERLE 以 dB 计，0 dB 是有物理含义的合法结果（没压掉），不能拿来当错误标记；-999 远离任何合法值，一眼可辨。
 
 **L86–L92 计算稳态 ERLE**：
 
@@ -539,7 +551,7 @@ if (hintSweep) {
 }
 ```
 
-采样率白名单（AECM 硬限制）；hint-sweep 模式跑完直接返回，不进主扫描。
+采样率白名单（AECM 硬限制）；hint-sweep 模式跑完直接返回，不进主扫描。条件 `sr != 8000 && sr != 16000` 读作"既不是 8k 也不是 16k"：sr=8000 时左边为假、sr=16000 时右边为假，都放行；只有 48000 这类两边都真才报错。
 
 **L157–L169 理论上限与表头**：
 
@@ -590,3 +602,156 @@ return 0;
 ```
 
 打印三行判读说明（blind/hinted 定义、diff 的含义），正常退出返回 0。
+
+## 12. 基础概念速览
+
+供第一次接触回声消除的读者，已熟悉可跳过。
+
+### 12.1 ERLE：回声抑制量
+
+全称 Echo Return Loss Enhancement，处理前后能量比取对数：
+
+$$
+\mathrm{ERLE} = 10\log_{10}\frac{E_{\mathrm{before}}}{E_{\mathrm{after}}}
+$$
+
+dB 与能量倍数的对应：
+
+| ERLE | 输出能量降到输入的 |
+|---|---|
+| 0 dB | 1（没压） |
+| 10 dB | 1/10 |
+| 20 dB | 1/100 |
+| 30 dB | 1/1000 |
+
+只在远端单讲时有意义（输出里本该没有近端语音）。本实验 mic 含噪声，所以这是"含噪口径"的 ERLE。回声被完全消除、输出只剩噪声时的精确上限：
+
+$$
+\mathrm{ERLE}_{\max} = 10\log_{10}(1 + 10^{\mathrm{SNR}_{\mathrm{dB}}/10}) \approx 30.0\ \mathrm{dB}
+$$
+
+SNR = 30dB 代入即 10log10(1001)。严格纯回声口径的做法见 13.2。
+
+### 12.2 RMS 与 SNR
+
+RMS（均方根）衡量一段信号的有效幅度：
+
+$$
+\mathrm{RMS} = \sqrt{\frac{1}{N}\sum_{i=0}^{N-1} x^{2}(i)}
+$$
+
+SNR 用幅度比表示（功率比取 10log，幅度比取 20log）：
+
+$$
+\mathrm{SNR}_{\mathrm{dB}} = 20\log_{10}\frac{\mathrm{RMS}_{\mathrm{echo}}}{\mathrm{RMS}_{\mathrm{noise}}}
+$$
+
+反推噪声定标目标，就是 buildPair L47 那行代码：
+
+$$
+\mathrm{RMS}_{\mathrm{noise}} = \frac{\mathrm{RMS}_{\mathrm{echo}}}{10^{\mathrm{SNR}_{\mathrm{dB}}/20}}
+$$
+
+30dB 对应噪声幅度约为回声的 3.16%。例：回声 RMS 1000 → 噪声 RMS 31.6。
+
+### 12.3 收敛：为什么跳前 2 秒
+
+AECM 的线性滤波器是自适应的：启动时系数尚未适配回声路径，需要一段数据才收敛；延时估计器同样要积累历史才能锁定。时间轴：
+
+```
+0s           ~2s                     10s
+|-- 启动收敛 --|------- 稳态统计 -------|
+   不计入 ERLE        erleDb 的 [skip, end)
+```
+
+把收敛段算进去会拉低稳态指标，混淆"算法能力"和"启动速度"两件事。
+
+### 12.4 卷积：回声是怎么来的
+
+回声不是远端信号简单乘个系数，而是经过房间路径的卷积：
+
+$$
+\mathrm{echo}(n) = \sum_{k} h(k) \mathrm{far}(n-k)
+$$
+
+h 是房间脉冲响应（直达 + 反射 + 混响），卷积把每个历史样本按 h 加权叠加——这就是"回声拖尾"的来源。bulkDelay 再整体平移，模拟缓冲/声卡路径的纯延时。注意卷积不是逐点乘法。
+
+## 13. 方法论：怎样下结论才可靠
+
+### 13.1 hinted 不是绝对理论上界
+
+hinted 只是"外部提示给对了"的有利条件参照，仍受 AECM 内部机制约束：
+
+- 提示被钳位到 0~500ms（600ms 点实际按 500 处理，见 5.3）；
+- 钳位后内部统一 +10ms 偏置；
+- `msInSndCardBuf` 名义上是"声卡缓冲延时"，不是完整声学路径延时；实验把它当总延时提示用，内部还会叠加自己的估计；
+- 提示路径本身可能受 farBuf 容量限制（待验证假设，正是 `--hint-sweep` 要回答的）。
+
+所以 diff 大说明"内部估计不如外部提示"，不能直接换算成"距离理论最优差多少"。
+
+### 13.2 ERLE 的口径：含噪 vs 纯回声
+
+本实验 mic = echo + noise，`erleDb` 算的是处理前后总能量比：噪声进了分子也留在分母，天花板被 SNR 压到约 30dB。要严格的纯回声抑制量，需要：
+
+- 保留合成时的 echo 真值分量（synth 分开生成再相加，拿得到）；
+- 用 `metrics` 的最小二乘分解取回声增益 g_e（先做滞后对齐）；
+- 注意 **mic − out 不是纯残余回声**：噪声、舒适噪声、非线性压制都混在里面，直接相减会歪曲结论。
+
+`aecm_test` 的双讲场景用的就是分解口径；`delay_sweep` 选能量比是为了简单、快、可横向比较。`erleDb` 内部是否分帧、如何处理静音段，以 `metrics.c` 实现为准，本文未逐行核对。
+
+### 13.3 判定标准与重复实验
+
+- **先定阈值再跑**：例如"diff ≤ 3dB 视为自恢复"，避免看完数据再挑标准。
+- **单种子单时长只是线索**：换几个种子、换时长重复，边界位置稳定才算结论。
+- 固定种子保证的是"同一套语料下可比"，不是"结论对任意语料成立"。
+- 各延时点的 mic 差异只是回声平移 + 尾部截断（IR 形状与噪声序列不随延时变，已对照 `synth.c` 核实，见 2.2），所以横向比较是干净的。
+
+## 14. 内部机制：已核实与待深入
+
+### 14.1 已经从源码核实的
+
+| 事实 | 出处 |
+|---|---|
+| `msInSndCardBuf` 钳位 0~500ms，超出返回 12100 警告 | `echo_control_mobile.c` 的 WebRtcAecm_Process |
+| 钳位后统一 +10ms | 同上 |
+| 延时估计用于设置 farBuf 读指针（knownDelay） | `WebRtcAecm_EstBufDelay` 函数注释 |
+| `FAR_BUF_LEN = PART_LEN4 = 256` 样本 | `aecm_defines.h` |
+| `MAX_DELAY = 100` 块，历史 `far_history[65×100]` | `aecm_defines.h` / README 内存节 |
+
+### 14.2 还没核实、需要继续读的
+
+1. **提示如何参与估计**：knownDelay 与延时估计器输出如何合成、提示是否只是搜索起点——读 `echo_control_mobile.c` 的 EstBufDelay / DelayComp 全文。
+2. **FAR_BUF_LEN 是否构成提示路径硬限制**：256 样本只是缓冲容量，不能直接推出"提示最大 16/32ms"；要看 farBuf 读写逻辑，再用 `--hint-sweep` 实测互相印证。
+3. **估计器的搜索策略**：`delay_estimator.c` 如何锁定延时、为什么实际捕获范围小于 6400 样本的理论历史长度。
+
+### 14.3 下一步阅读路线
+
+想真正回答"AECM 能自动捕获多大延时"，实验框架已经够用，接下来按这条链读内部源码：
+
+```
+WebRtcAecm_Process        msInSndCardBuf 入口：钳位、+10
+  → WebRtcAecm_EstBufDelay  knownDelay：提示 → farBuf 读指针
+  → WebRtcAecm_DelayComp    缓冲 stuffing
+  → delay_estimator.c       延时估计：MAX_DELAY 历史如何搜索
+```
+
+三处串起来，才能解释"为什么能自恢复、理论多远、实际为什么更短"。
+
+### 14.4 整体执行流程
+
+```
+main
+ ├─ 解析参数 / 校验采样率
+ ├─ --hint-sweep ? ── 是 → runHintSweep（固定真实延时，扫 hint）→ 退出
+ └─ 否：主扫描
+     for d in delaysMs:
+         blind  = measureErle(d, hint=0)
+         hinted = measureErle(d, hint=d)
+         打印 d / blind / hinted / diff
+
+measureErle
+ ├─ buildPair：genSpeechLike → scaleToPeak → genRoomIR → convolve
+ │             → makeWhiteNoise → scaleToRms → mic=echo+noise → toInt16
+ ├─ runAecm：每 10ms 帧 BufferFarend → Process
+ └─ erleDb：跳前 2s，算稳态能量比
+```
