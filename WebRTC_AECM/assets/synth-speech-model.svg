@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="Noto Sans CJK SC, Noto Serif CJK SC, AR PL UMing CN, DejaVu Sans, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arrBlack" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#2c3e50"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="560" fill="#ffffff"/>
+
+  <!-- 浊音源 -->
+  <rect x="60" y="50" width="190" height="100" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="155" y="75" font-size="14" font-weight="bold" fill="#2c3e50" text-anchor="middle">浊音 70%</text>
+  <path d="M75,125 q10,-35 20,0 h12 q10,-35 20,0 h12 q10,-35 20,0 h12 q10,-35 20,0" fill="none" stroke="#5b7fa6" stroke-width="2"/>
+  <text x="60" y="172" font-size="11" fill="#555555">半正弦脉冲串，占空比 40%，减 0.3 基线</text>
+
+  <!-- 清音源 -->
+  <rect x="60" y="200" width="190" height="100" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="155" y="225" font-size="14" font-weight="bold" fill="#2c3e50" text-anchor="middle">清音 30%</text>
+  <polyline points="75,270 85,250 95,285 105,255 115,275 125,245 135,280 145,258 155,272 165,248 175,282 185,260 195,270 205,252 215,278 225,262 235,270" fill="none" stroke="#888888" stroke-width="1.5"/>
+  <text x="60" y="322" font-size="11" fill="#555555">高斯噪声 ×0.5</text>
+
+  <!-- 源汇合与分发 -->
+  <line x1="250" y1="100" x2="280" y2="100" stroke="#2c3e50" stroke-width="2"/>
+  <line x1="280" y1="100" x2="280" y2="250" stroke="#2c3e50" stroke-width="2"/>
+  <line x1="250" y1="250" x2="280" y2="250" stroke="#2c3e50" stroke-width="2"/>
+  <circle cx="280" cy="150" r="3.5" fill="#2c3e50"/>
+  <line x1="280" y1="150" x2="340" y2="150" stroke="#2c3e50" stroke-width="2"/>
+  <line x1="340" y1="70" x2="340" y2="230" stroke="#2c3e50" stroke-width="2"/>
+  <line x1="340" y1="70" x2="398" y2="70" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <line x1="340" y1="150" x2="398" y2="150" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <line x1="340" y1="230" x2="398" y2="230" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+
+  <!-- 三个并联共振峰 -->
+  <rect x="400" y="40" width="220" height="60" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="510" y="75" font-size="14" fill="#2c3e50" text-anchor="middle">F1 300~800 Hz ×1.0</text>
+  <rect x="400" y="120" width="220" height="60" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="510" y="155" font-size="14" fill="#2c3e50" text-anchor="middle">F2 900~2300 Hz ×0.6</text>
+  <rect x="400" y="200" width="220" height="60" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="510" y="235" font-size="14" fill="#2c3e50" text-anchor="middle">F3 2500~3200 Hz ×0.3</text>
+
+  <!-- 加权求和 -->
+  <line x1="620" y1="70" x2="680" y2="70" stroke="#2c3e50" stroke-width="2"/>
+  <line x1="680" y1="70" x2="680" y2="130" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <line x1="620" y1="150" x2="660" y2="150" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <line x1="620" y1="230" x2="680" y2="230" stroke="#2c3e50" stroke-width="2"/>
+  <line x1="680" y1="230" x2="680" y2="170" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <circle cx="680" cy="150" r="18" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="680" y="156" font-size="16" fill="#2c3e50" text-anchor="middle">Σ</text>
+
+  <!-- 音节包络 -->
+  <line x1="698" y1="150" x2="738" y2="150" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <rect x="740" y="120" width="160" height="60" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="820" y="145" font-size="13" fill="#2c3e50" text-anchor="middle">× 音节包络</text>
+  <text x="820" y="165" font-size="13" fill="#2c3e50" text-anchor="middle">sin(πi/n)</text>
+  <line x1="900" y1="150" x2="948" y2="150" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <text x="955" y="155" font-size="13" fill="#2c3e50">输出</text>
+
+  <text x="400" y="300" font-size="12" fill="#555555">f0 = f0Base×U(0.85,1.2)，叠加 5Hz、±2% 颤音；共振峰每音节随机取</text>
+
+  <!-- 音节时间结构 -->
+  <line x1="60" y1="470" x2="940" y2="470" stroke="#2c3e50" stroke-width="1.5"/>
+  <text x="948" y="475" font-size="13" fill="#2c3e50">t</text>
+  <path d="M100,470 Q160,385 220,470 Z" fill="#d6e9f8" stroke="#5b7fa6" stroke-width="1.5"/>
+  <path d="M260,470 Q310,400 360,470 Z" fill="#e8e8e8" stroke="#888888" stroke-width="1.5"/>
+  <path d="M400,470 Q480,380 560,470 Z" fill="#d6e9f8" stroke="#5b7fa6" stroke-width="1.5"/>
+  <path d="M600,470 Q650,400 700,470 Z" fill="#d6e9f8" stroke="#5b7fa6" stroke-width="1.5"/>
+  <text x="80" y="440" font-size="10" fill="#555555" text-anchor="middle">开头</text>
+  <text x="80" y="455" font-size="10" fill="#555555" text-anchor="middle">80ms</text>
+  <text x="160" y="372" font-size="11" fill="#555555" text-anchor="middle">音节 0.12~0.34s</text>
+  <text x="240" y="430" font-size="10" fill="#555555" text-anchor="middle">停顿</text>
+  <text x="380" y="430" font-size="10" fill="#555555" text-anchor="middle">停顿</text>
+  <text x="380" y="415" font-size="10" fill="#555555" text-anchor="middle">0.04~0.22s</text>
+  <text x="580" y="430" font-size="10" fill="#555555" text-anchor="middle">停顿</text>
+  <text x="820" y="440" font-size="11" fill="#555555" text-anchor="middle">尾部静音 ≥0.16s</text>
+  <text x="60" y="520" font-size="11" fill="#555555">蓝拱 = 浊音节，灰拱 = 清音节；半正弦包络两端淡入淡出，音节不重叠</text>
+</svg>

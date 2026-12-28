@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Noto Sans CJK SC, Noto Serif CJK SC, AR PL UMing CN, DejaVu Sans, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arrBlack" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#2c3e50"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="520" fill="#ffffff"/>
+
+  <!-- 区域底色 -->
+  <rect x="114" y="60" width="826" height="250" fill="#e8f4fb" opacity="0.5"/>
+  <rect x="80" y="60" width="103" height="250" fill="#fdf0e6" opacity="0.7"/>
+
+  <!-- 坐标轴 -->
+  <line x1="80" y1="60" x2="80" y2="310" stroke="#2c3e50" stroke-width="1.5"/>
+  <line x1="80" y1="310" x2="940" y2="310" stroke="#2c3e50" stroke-width="1.5"/>
+  <text x="80" y="50" font-size="12" fill="#555555">dB（相对直达声）</text>
+  <text x="72" y="74" font-size="11" fill="#555555" text-anchor="end">0</text>
+  <text x="72" y="143" font-size="11" fill="#555555" text-anchor="end">-20</text>
+  <text x="72" y="211" font-size="11" fill="#555555" text-anchor="end">-40</text>
+  <text x="72" y="280" font-size="11" fill="#555555" text-anchor="end">-60</text>
+  <line x1="76" y1="70" x2="80" y2="70" stroke="#2c3e50" stroke-width="1.5"/>
+  <line x1="76" y1="139" x2="80" y2="139" stroke="#2c3e50" stroke-width="1.5"/>
+  <line x1="76" y1="207" x2="80" y2="207" stroke="#2c3e50" stroke-width="1.5"/>
+  <line x1="76" y1="276" x2="80" y2="276" stroke="#2c3e50" stroke-width="1.5"/>
+  <text x="80" y="332" font-size="11" fill="#555555" text-anchor="middle">0</text>
+  <text x="252" y="332" font-size="11" fill="#555555" text-anchor="middle">50</text>
+  <text x="424" y="332" font-size="11" fill="#555555" text-anchor="middle">100</text>
+  <text x="596" y="332" font-size="11" fill="#555555" text-anchor="middle">150</text>
+  <text x="768" y="332" font-size="11" fill="#555555" text-anchor="middle">200</text>
+  <text x="940" y="332" font-size="11" fill="#555555" text-anchor="middle">250 ms</text>
+
+  <!-- 晚期混响抽头 -->
+  <path d="M121,310V150 M135,310V140 M149,310V165 M163,310V150 M177,310V175 M190,310V160 M204,310V185 M218,310V170 M232,310V195 M246,310V180 M260,310V205 M274,310V190 M288,310V215 M302,310V200 M316,310V225 M330,310V210 M344,310V235 M358,310V220 M372,310V245 M386,310V230 M400,310V250 M414,310V238 M428,310V258 M442,310V246 M456,310V266 M470,310V254 M484,310V272 M498,310V260 M512,310V278 M526,310V266 M540,310V284 M554,310V272 M568,310V288 M582,310V278 M596,310V292 M610,310V282 M624,310V296 M638,310V286 M652,310V299 M666,310V290 M680,310V302 M694,310V293 M708,310V304 M722,310V296 M736,310V306 M750,310V298 M764,310V307 M778,310V300 M792,310V308 M806,310V302 M820,310V309 M834,310V304 M848,310V309 M862,310V306 M876,310V310 M890,310V307 M904,310V310 M918,310V308 M932,310V310" stroke="#17a2b8" stroke-width="1.2" fill="none"/>
+
+  <!-- 早期反射 -->
+  <path d="M90,310V91 M104,310V101 M121,310V85 M142,310V111 M163,310V97 M180,310V118" stroke="#e67e22" stroke-width="2.5" fill="none"/>
+  <text x="200" y="96" font-size="12" fill="#e67e22">6 个早期反射（2~30ms，符号随机）</text>
+
+  <!-- 直达声 -->
+  <path d="M80,310V70" stroke="#c0392b" stroke-width="3" fill="none"/>
+  <text x="92" y="84" font-size="12" fill="#c0392b">直达 h[0] = directGain</text>
+
+  <!-- 衰减包络 -->
+  <line x1="114" y1="127" x2="940" y2="298" stroke="#c0392b" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="300" y="160" font-size="12" fill="#c0392b">晚期混响：0.15×directGain × 指数包络 × 高斯噪声</text>
+  <circle cx="862" cy="276" r="4" fill="#c0392b"/>
+  <text x="856" y="262" font-size="12" fill="#c0392b" text-anchor="end">-60dB @ RT60</text>
+
+  <!-- 固定窗口 -->
+  <line x1="940" y1="60" x2="940" y2="310" stroke="#888888" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="935" y="52" font-size="12" fill="#555555" text-anchor="end">固定窗口 250ms</text>
+
+  <!-- bulkDelay 分离 -->
+  <rect x="80" y="370" width="300" height="70" rx="6" fill="#ffffff" stroke="#2c3e50" stroke-width="2"/>
+  <text x="95" y="398" font-size="13" font-weight="bold" fill="#2c3e50">bulkDelay：纯延时</text>
+  <text x="95" y="420" font-size="12" fill="#555555">单独存字段，不在 h 里</text>
+  <line x1="380" y1="405" x2="428" y2="405" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrBlack)"/>
+  <text x="440" y="398" font-size="13" fill="#2c3e50">卷积时才加整体偏移：</text>
+  <text x="440" y="424" font-size="14" fill="#2c3e50">y(n) = Σ h(k)·x(n−k−D)</text>
+
+  <text x="80" y="478" font-size="12" fill="#555555">rt60 只控制晚期混响包络；直达声与早期反射不随 rt60 变；dB 刻度相对直达声，早期反射符号随机。</text>
+</svg>
