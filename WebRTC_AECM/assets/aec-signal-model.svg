@@ -58,17 +58,20 @@
   <rect x="940" y="150" width="22" height="350" fill="#4a4a4a"/>
   <text x="951" y="140" font-size="13" fill="#4a4a4a" text-anchor="middle">墙壁</text>
 
-  <!-- 回声路径（虚线，经墙壁反射） -->
+  <!-- 回声路径（虚线：直射 + 经墙壁反射） -->
   <path d="M834,140 L938,250 L834,428" fill="none" stroke="#17a2b8" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#arrCyan)"/>
+  <path d="M818,148 C790,240 790,330 812,424" fill="none" stroke="#17a2b8" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#arrCyan)"/>
   <text x="880" y="285" font-size="13" fill="#17a2b8" text-anchor="end">回声路径</text>
   <text x="880" y="303" font-size="13" fill="#17a2b8" text-anchor="end">h(n)</text>
+  <text x="782" y="285" font-size="12" fill="#17a2b8" text-anchor="end">直射</text>
+  <text x="900" y="330" font-size="12" fill="#17a2b8">反射</text>
 
   <!-- 近端麦克风 -->
   <rect x="812" y="430" width="16" height="30" rx="8" fill="#34495e"/>
   <path d="M804,450 a16,16 0 0 0 32,0" fill="none" stroke="#34495e" stroke-width="2"/>
   <line x1="820" y1="466" x2="820" y2="477" stroke="#34495e" stroke-width="2"/>
   <line x1="810" y1="477" x2="830" y2="477" stroke="#34495e" stroke-width="2"/>
-  <text x="752" y="416" font-size="14" font-weight="bold" fill="#c0392b">回声 y(n)</text>
+  <text x="735" y="416" font-size="14" font-weight="bold" fill="#c0392b">回声 y(n)</text>
 
   <!-- 近端说话人 -->
   <circle cx="890" cy="415" r="11" fill="#27ae60"/>
