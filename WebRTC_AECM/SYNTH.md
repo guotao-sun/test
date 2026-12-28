@@ -187,11 +187,17 @@ L 数字对应 `synth.c` 行号，连续几行完成同一件事的合并讲，�
 
 ### 8.1 包含（L1–L4）
 
+**本节干什么**：引三个头文件——自己的接口、数学函数、内存分配；没有函数体。
+
 - **L1** `#include "synth.h"`：自己的接口声明。
 - **L3** `#include <math.h>`：`exp` / `cos` / `sin` / `sqrt` / `log` / `fabs`。
 - **L4** `#include <stdlib.h>`：`malloc` / `calloc` / `free`。
 
 ### 8.2 随机源（L6–L28）
+
+**本节干什么**：一条可复现的随机流，五个函数层层加工：种子 → 原始整数 → 均匀 → 区间 → 正态。
+
+**rngInit——设随机种子**：把种子写进 LCG 状态，决定整条随机流的起点；同种子复现同序列。
 
 ```c
 void rngInit(Rng *rng, uint32_t seed) {
@@ -200,6 +206,8 @@ void rngInit(Rng *rng, uint32_t seed) {
 ```
 
 - **L6–L8**：初始化状态。种子为 0 时换成 1——防御式写法，LCG 其实不怕 0，但避免"全零状态"的直觉疑虑。
+
+**rngNext——推进一步**：LCG 迭代一次，产出下一个原始 uint32 随机整数，是一切随机数的来源。
 
 ```c
 uint32_t rngNext(Rng *rng) {
@@ -210,6 +218,8 @@ uint32_t rngNext(Rng *rng) {
 
 - **L10–L13**：LCG 迭代，uint32 乘法加法自然溢出等价于模 2^32，无未定义行为（无符号溢出是良定义的）。
 
+**rngUniform——均匀随机数**：取原始整数高 24 位归一到 [0,1)，是区间映射和正态变换的基础。
+
 ```c
 double rngUniform(Rng *rng) {
     return (double)(rngNext(rng) >> 8) / 16777216.0;
@@ -218,6 +228,8 @@ double rngUniform(Rng *rng) {
 
 - **L15–L17**：右移 8 位取高 24 位，除以 2^24 = 16777216，得到 [0, 1) 均匀分布。取高位避开 LCG 低位的短周期。
 
+**rngRange——区间随机数**：把均匀随机数线性映射到 [lo,hi)，"在某范围内随机取一个"全靠它。
+
 ```c
 double rngRange(Rng *rng, double lo, double hi) {
     return lo + (hi - lo) * rngUniform(rng);
@@ -225,6 +237,8 @@ double rngRange(Rng *rng, double lo, double hi) {
 ```
 
 - **L19–L21**：线性映射到 [lo, hi)。
+
+**rngGauss——正态（高斯）随机数**：Box-Muller 把两个均匀随机数变成一个标准正态 N(0,1) 样本；噪声和混响尾用它。
 
 ```c
 double rngGauss(Rng *rng) {
@@ -238,6 +252,10 @@ double rngGauss(Rng *rng) {
 - **L23–L28**：Box-Muller 变换。L26 把 u1 钳到 1e-12，防止 u1 恰好为 0 时 log 发散；只用 cos 分支，sin 分支的正态样本丢弃。返回标准正态 N(0,1)。
 
 ### 8.3 谐振器（L30–L44）
+
+**本节干什么**：一个二阶 IIR 谐振器（共振峰滤波器），两个函数分工：定系数、逐样本滤波。
+
+**resonatorSet——定系数（调谐）**：由中心频率、带宽、采样率算出 a1/a2/b0 并清零历史状态，相当于把二阶谐振滤波器调到指定共振峰。
 
 ```c
 void resonatorSet(Resonator *r, double fc, double bandwidth, int sampleRate) {
@@ -256,6 +274,8 @@ void resonatorSet(Resonator *r, double fc, double bandwidth, int sampleRate) {
 - **L34**：b0 = 1 - r，简化增益归一。
 - **L35–L36**：清零两个历史状态，每个音节换共振峰时从零状态重新开始。
 
+**resonatorProcess——逐样本滤波**：喂一个样本、按差分方程算一个输出并滚动历史状态，是滤波的执行体。
+
 ```c
 double resonatorProcess(Resonator *r, double x) {
     const double y = r->b0 * x + r->a1 * r->y1 + r->a2 * r->y2;
@@ -269,6 +289,8 @@ double resonatorProcess(Resonator *r, double x) {
 - **L41–L42**：历史状态滚动更新，先移 y2 再存 y1，顺序不能反。
 
 ### 8.4 genSpeechLike（L46–L95）
+
+**作用**：生成指定秒数、指定采样率的类语音 double 数组——浊音脉冲串/清音噪声过三个共振峰的音节串，带包络和停顿；远端与近端语音都出自它。
 
 **L46–L55 初始化**：
 
@@ -373,6 +395,8 @@ return out;
 
 ### 8.5 genRoomIR（L97–L126）
 
+**作用**：生成 250ms 的房间脉冲响应（直达 + 早期反射 + 晚期混响），纯延时单独存 bulkDelay 字段；供 convolve 当"房间"用。
+
 ```c
 RoomIR genRoomIR(int sampleRate, uint32_t seed, double rt60,
                  int bulkDelaySamples, double directGain) {
@@ -422,6 +446,8 @@ return ir;
 
 ### 8.6 roomIRFree（L128–L132）
 
+**作用**：genRoomIR 的配套清理函数——释放 h 数组、指针置 NULL、长度清零；重复调用无害，防悬垂指针。
+
 ```c
 void roomIRFree(RoomIR *ir) {
     free(ir->h);
@@ -433,6 +459,8 @@ void roomIRFree(RoomIR *ir) {
 释放内部数组并把指针置 NULL、长度清零——重复调用 free(NULL) 无害，防悬垂指针误用。
 
 ### 8.7 convolve（L134–L146）
+
+**作用**：卷积出回声——把 x 经过 h 并加 bulkDelay 整体偏移，输出与输入等长、尾部截断；"让语音过房间"的就是它。
 
 ```c
 double *convolve(const double *x, size_t xCount, const double *h, size_t hCount,
@@ -458,6 +486,10 @@ double *convolve(const double *x, size_t xCount, const double *h, size_t hCount,
 
 ### 8.8 电平工具（L148–L180）
 
+**本节干什么**：电平尺子和噪声源——量能量、按 RMS 定标、按峰值定标、产白噪声，四个函数。
+
+**rms——量能量**：整段均方根，反映整体能量电平，是两个定标函数的基准尺子。
+
 ```c
 double rms(const double *x, size_t count) {
     if (count == 0) return 0.0;
@@ -469,6 +501,8 @@ double rms(const double *x, size_t count) {
 
 - **L148–L153**：均方根定义式，空数组保护。
 
+**scaleToRms——按 RMS 定标**：整体乘增益把信号缩放到目标 RMS；按 SNR 定标噪声用它。
+
 ```c
 void scaleToRms(double *x, size_t count, double target) {
     const double current = rms(x, count);
@@ -479,6 +513,8 @@ void scaleToRms(double *x, size_t count, double target) {
 ```
 
 - **L155–L160**：先量当前 RMS，再整体乘 `target/current`。近零信号直接跳过，防除零放大出天文数字。
+
+**scaleToPeak——按峰值定标**：整体乘增益把信号缩放到目标峰值；远端压到 8000 防削波用它。
 
 ```c
 void scaleToPeak(double *x, size_t count, double peak) {
@@ -494,6 +530,8 @@ void scaleToPeak(double *x, size_t count, double peak) {
 ```
 
 - **L162–L171**：与 scaleToRms 同构，只是基准换成绝对值峰值。注意定标后峰值恰为 peak，无余量——所以调用方给的 peak（如 8000）本身就要留好削波余量。
+
+**makeWhiteNoise——产白噪声**：逐样本生成单位方差高斯白噪声，幅度定标留给调用方用 scaleToRms 做。
 
 ```c
 double *makeWhiteNoise(size_t count, uint32_t seed) {
